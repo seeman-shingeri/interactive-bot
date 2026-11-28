@@ -2,7 +2,7 @@
 
 > Autonomous engineering, quality assurance, and gradual project improvement system.
 > **Strict Cadence**: Exactly 2 contributions per work session/day.
-> **Current Status**: Session 5 complete (Contributions 9 & 10 finished — 10/20 complete, halfway milestone 🎉). Waiting for RESUME.
+> **Current Status**: Session 6 complete (Contributions 11 & 12 finished — 12/20 complete). Waiting for RESUME.
 
 ---
 
@@ -78,19 +78,19 @@
   - **Commit Hash**: `e671469`
   - **Push Status**: Verified ✅
 
-- [ ] **11. Automated Regression Tests**
+- [x] **11. Automated Regression Tests**
   - **Category**: Automated regression tests
-  - **Brief**: Create `tests/regression_suite.ts` verifying all core REST API endpoints and data mutation flows.
-  - **Status**: Not started
-  - **Commit Hash**: Pending
-  - **Push Status**: Pending
+  - **Brief**: Created `tests/regression_suite.ts` and `"test:regression"` script validating 22 core REST API endpoints and state mutation flows across bot profiles, privacy controls, memory lifecycle, tasks, viewing history, and GDPR exports.
+  - **Test Result**: `npm run test:regression` (22/22 endpoints passed), `npm run typecheck` (0 errors)
+  - **Commit Hash**: `143f601`
+  - **Push Status**: Verified ✅
 
-- [ ] **12. Edge Case Testing**
+- [x] **12. Edge Case Testing**
   - **Category**: Edge case testing
-  - **Brief**: Expand companion unit tests to cover malformed JSON inputs, extreme task intervals, empty search queries, and boundary values.
-  - **Status**: Not started
-  - **Commit Hash**: Pending
-  - **Push Status**: Pending
+  - **Brief**: Expanded unit test coverage with Test 14 verifying boundary resilience across malformed hex/alpha clamping, null/undefined/numeric type guard inputs, whitespace/symbol-only/empty memory queries, unknown user lookups, and nested chunk cache headers.
+  - **Test Result**: `npm run test:unit` (57/57 assertions passed across 14 test suites), `npm run typecheck` (0 errors)
+  - **Commit Hash**: `22e87d5`
+  - **Push Status**: Verified ✅
 
 - [ ] **13. Error Handling Improvement**
   - **Category**: Error handling improvement
@@ -164,3 +164,5 @@
 | Day 4 | 8 | Database / Query Optimization | Database/query optimization | `091242b` | Pushed ✅ |
 | Day 5 | 9 | Build & Bundle Optimization | Build/bundle optimization | `516f177` | Pushed ✅ |
 | Day 5 | 10 | Caching Improvements | Caching improvements | `e671469` | Pushed ✅ |
+| Day 6 | 11 | Automated Regression Tests | Automated regression tests | `143f601` | Pushed ✅ |
+| Day 6 | 12 | Edge Case Testing | Edge case testing | `22e87d5` | Pushed ✅ |
