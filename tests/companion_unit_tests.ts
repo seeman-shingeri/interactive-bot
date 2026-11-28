@@ -173,6 +173,44 @@ async function runUnitTests() {
     'Standard static asset receives 1-hour cache header'
   );
 
+  // Test 14: Boundary Conditions and Edge Case Resilience
+  // Color utilities boundary testing
+  assert(hexToRgba('malformed', -0.5) === 'rgba(0, 0, 0, 0)', 'hexToRgba handles malformed hex and clamps negative alpha to 0');
+  assert(hexToRgba('#ffffff', 999) === 'rgba(255, 255, 255, 1)', 'hexToRgba clamps extreme alpha over 1.0 down to 1.0');
+  assert(getDominantMoodColor([]) === '#9d4edd', 'getDominantMoodColor falls back gracefully for empty genres array');
+
+  // Type guards boundary testing
+  assert(isBotEmotion(null) === false, 'isBotEmotion rejects null');
+  assert(isBotEmotion(undefined) === false, 'isBotEmotion rejects undefined');
+  assert(isBotEmotion('') === false, 'isBotEmotion rejects empty string');
+  assert(isBotEmotion(12345) === false, 'isBotEmotion rejects numeric input');
+  assert(isReactionLevel('normal') === false, 'isReactionLevel rejects lowercase valid name');
+  assert(isBotPersonalityPreset('curious') === false, 'isBotPersonalityPreset rejects lowercase preset');
+  assert(isDataStorageMode('DROP TABLE') === false, 'isDataStorageMode rejects injection strings');
+
+  // Database search edge case testing
+  const emptyQueryMemories = db.getRelevantMemories('default_user', '');
+  assert(Array.isArray(emptyQueryMemories) && emptyQueryMemories.length > 0, 'getRelevantMemories handles empty query cleanly');
+
+  const whitespaceMemories = db.getRelevantMemories('default_user', '   \t\n  ');
+  assert(Array.isArray(whitespaceMemories) && whitespaceMemories.length > 0, 'getRelevantMemories handles whitespace query cleanly');
+
+  const punctuationMemories = db.getRelevantMemories('default_user', '!@#$%^&*()_+=-~`{}[]|;:,.<>?/');
+  assert(Array.isArray(punctuationMemories), 'getRelevantMemories handles pure punctuation without crashing');
+
+  const unknownUserMemories = db.getRelevantMemories('non_existent_user_999999', 'Sci-Fi');
+  assert(Array.isArray(unknownUserMemories) && unknownUserMemories.length === 0, 'getRelevantMemories returns empty array for unknown user');
+
+  const zeroLimitMemories = db.getRelevantMemories('default_user', 'Sci-Fi', 0);
+  assert(Array.isArray(zeroLimitMemories) && zeroLimitMemories.length === 0, 'getRelevantMemories respects zero limit');
+
+  // Caching policy edge cases
+  assert(getStaticAssetCacheControl('') === 'public, max-age=3600', 'Empty path receives safe fallback cache header');
+  assert(
+    getStaticAssetCacheControl('/dist/assets/nested/chunk.12345678.js').includes('immutable'),
+    'Hashed nested chunk receives immutable header'
+  );
+
   console.log('\n🎉 All Companion Unit Tests Passed Successfully!\n');
   process.exit(0);
 }
