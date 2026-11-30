@@ -2,7 +2,7 @@
 
 > Autonomous engineering, quality assurance, and gradual project improvement system.
 > **Strict Cadence**: Exactly 2 contributions per work session/day.
-> **Current Status**: Session 6 complete (Contributions 11 & 12 finished — 12/20 complete). Waiting for RESUME.
+> **Current Status**: Session 7 complete (Contributions 13 & 14 finished — 14/20 complete). Waiting for RESUME.
 
 ---
 
@@ -92,19 +92,19 @@
   - **Commit Hash**: `22e87d5`
   - **Push Status**: Verified ✅
 
-- [ ] **13. Error Handling Improvement**
+- [x] **13. Error Handling Improvement**
   - **Category**: Error handling improvement
-  - **Brief**: Add centralized Express error handling middleware to gracefully intercept runtime errors and prevent stack trace leakage.
-  - **Status**: Not started
-  - **Commit Hash**: Pending
-  - **Push Status**: Pending
+  - **Brief**: Added centralized Express error handling middleware to gracefully intercept unhandled runtime errors, malformed request JSON bodies, shield internal stack traces in responses, and handle undefined `/api/*` endpoints with clean JSON 404s.
+  - **Test Result**: `npm run test:regression` (all error and 404 suites passed), `npm run typecheck` (0 errors)
+  - **Commit Hash**: `739831f`
+  - **Push Status**: Verified ✅
 
-- [ ] **14. Input Validation Audit**
+- [x] **14. Input Validation Audit**
   - **Category**: Input validation audit
-  - **Brief**: Enforce runtime validation in `PUT /api/bot-profile` and `PUT /api/privacy` using `src/types/guards.ts`.
-  - **Status**: Not started
-  - **Commit Hash**: Pending
-  - **Push Status**: Pending
+  - **Brief**: Enforced strict runtime input validation in `PUT /api/bot-profile` and `PUT /api/privacy` using `src/types/guards.ts` (verifying personality presets, storage modes, numeric 1-5 scales, speech rate bounds, string length caps, and boolean flags).
+  - **Test Result**: `npm run test:regression` (30/30 assertions passed), `npm run typecheck` (0 errors)
+  - **Commit Hash**: `08549f0`
+  - **Push Status**: Verified ✅
 
 - [ ] **15. Recovery and Retry Handling**
   - **Category**: Recovery and retry handling
@@ -166,3 +166,5 @@
 | Day 5 | 10 | Caching Improvements | Caching improvements | `e671469` | Pushed ✅ |
 | Day 6 | 11 | Automated Regression Tests | Automated regression tests | `143f601` | Pushed ✅ |
 | Day 6 | 12 | Edge Case Testing | Edge case testing | `22e87d5` | Pushed ✅ |
+| Day 7 | 13 | Error Handling Improvement | Error handling improvement | `739831f` | Pushed ✅ |
+| Day 7 | 14 | Input Validation Audit | Input validation audit | `08549f0` | Pushed ✅ |
