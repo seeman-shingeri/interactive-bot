@@ -9,6 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { hexToRgba, calculateLuminance, getDominantMoodColor, getAmbilightBoxShadow } from '../src/utils/color.js';
 import { isBotEmotion, isReactionLevel, isBotPersonalityPreset, isDataStorageMode } from '../src/types/guards.js';
+import { fetchWithRetry, DEFAULT_RETRYABLE_STATUSES } from '../src/services/api.js';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -210,6 +211,82 @@ async function runUnitTests() {
     getStaticAssetCacheControl('/dist/assets/nested/chunk.12345678.js').includes('immutable'),
     'Hashed nested chunk receives immutable header'
   );
+
+  // Test 15: Client-Side Exponential Backoff & Retry Policy
+  assert(DEFAULT_RETRYABLE_STATUSES.includes(503), 'DEFAULT_RETRYABLE_STATUSES includes 503');
+  assert(DEFAULT_RETRYABLE_STATUSES.includes(504), 'DEFAULT_RETRYABLE_STATUSES includes 504');
+
+  // Subtest 15.1: Instant success on first attempt
+  let attempts1 = 0;
+  const mockFetchSuccess: typeof fetch = async () => {
+    attempts1++;
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  const res1 = await fetchWithRetry('/api/test', { method: 'GET' }, mockFetchSuccess);
+  assert(res1.status === 200 && attempts1 === 1, 'fetchWithRetry resolves immediately on 200 without retrying');
+
+  // Subtest 15.2: Transient 503 error recovered on second attempt
+  let attempts2 = 0;
+  const mockFetchRetry503: typeof fetch = async () => {
+    attempts2++;
+    if (attempts2 === 1) {
+      return new Response(JSON.stringify({ error: 'Gateway unavailable' }), { status: 503 });
+    }
+    return new Response(JSON.stringify({ recovered: true }), { status: 200 });
+  };
+  const res2 = await fetchWithRetry(
+    '/api/test',
+    { method: 'GET', retry: { initialDelayMs: 10, backoffFactor: 1.5, maxRetries: 2 } },
+    mockFetchRetry503
+  );
+  assert(res2.status === 200 && attempts2 === 2, 'fetchWithRetry recovers gracefully after transient 503');
+
+  // Subtest 15.3: Transient network failure (thrown error) recovered on second attempt
+  let attempts3 = 0;
+  const mockFetchNetworkError: typeof fetch = async () => {
+    attempts3++;
+    if (attempts3 === 1) {
+      throw new TypeError('Failed to fetch: Connection reset');
+    }
+    return new Response(JSON.stringify({ online: true }), { status: 200 });
+  };
+  const res3 = await fetchWithRetry(
+    '/api/test',
+    { method: 'GET', retry: { initialDelayMs: 10, backoffFactor: 1.5, maxRetries: 2 } },
+    mockFetchNetworkError
+  );
+  assert(res3.status === 200 && attempts3 === 2, 'fetchWithRetry retries and recovers after network drop');
+
+  // Subtest 15.4: Persistent 504 stops after maxRetries attempts
+  let attempts4 = 0;
+  const mockFetchPersistent504: typeof fetch = async () => {
+    attempts4++;
+    return new Response(JSON.stringify({ error: 'Timeout' }), { status: 504 });
+  };
+  const res4 = await fetchWithRetry(
+    '/api/test',
+    { method: 'GET', retry: { initialDelayMs: 10, backoffFactor: 1.5, maxRetries: 2 } },
+    mockFetchPersistent504
+  );
+  assert(res4.status === 504 && attempts4 === 3, 'fetchWithRetry halts after maxRetries on persistent 504');
+
+  // Subtest 15.5: Non-idempotent POST does NOT retry without explicit retry flag
+  let attempts5 = 0;
+  const mockFetchPost500: typeof fetch = async () => {
+    attempts5++;
+    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 });
+  };
+  const res5 = await fetchWithRetry('/api/test', { method: 'POST' }, mockFetchPost500);
+  assert(res5.status === 500 && attempts5 === 1, 'fetchWithRetry does not retry POST request by default');
+
+  // Subtest 15.6: GET with retry: false does not retry on 503
+  let attempts6 = 0;
+  const mockFetchGetNoRetry: typeof fetch = async () => {
+    attempts6++;
+    return new Response(JSON.stringify({ error: 'Service Unavailable' }), { status: 503 });
+  };
+  const res6 = await fetchWithRetry('/api/test', { method: 'GET', retry: false }, mockFetchGetNoRetry);
+  assert(res6.status === 503 && attempts6 === 1, 'fetchWithRetry respects retry: false flag');
 
   console.log('\n🎉 All Companion Unit Tests Passed Successfully!\n');
   process.exit(0);

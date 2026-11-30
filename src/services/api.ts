@@ -20,14 +20,91 @@ import {
 
 const API_BASE = '/api';
 
+export interface RetryOptions {
+  /** Maximum number of retry attempts. Defaults to 2 for GET/idempotent or when specified. */
+  maxRetries?: number;
+  /** Initial backoff delay in milliseconds. Defaults to 150ms. */
+  initialDelayMs?: number;
+  /** Multiplier for exponential backoff. Defaults to 2. */
+  backoffFactor?: number;
+  /** Max backoff delay in ms. Defaults to 3000ms. */
+  maxDelayMs?: number;
+  /** HTTP status codes that trigger a retry. Defaults to [408, 500, 502, 503, 504]. */
+  retryOnStatus?: number[];
+  /** Custom predicate to determine whether an error or status should be retried. */
+  shouldRetry?: (errorOrStatus: Error | number) => boolean;
+}
+
+export interface RequestWithRetryInit extends RequestInit {
+  retry?: boolean | RetryOptions;
+}
+
+export const DEFAULT_RETRYABLE_STATUSES = [408, 500, 502, 503, 504];
+
+/**
+ * Executes a network fetch with automatic exponential backoff retry policy
+ * for transient HTTP 5xx errors and network connectivity drops.
+ */
+export async function fetchWithRetry(
+  url: string,
+  options?: RequestWithRetryInit,
+  fetchFn: typeof fetch = fetch
+): Promise<Response> {
+  const method = (options?.method || 'GET').toUpperCase();
+  const isIdempotent = ['GET', 'HEAD', 'OPTIONS'].includes(method);
+
+  if (options?.retry === false) {
+    return fetchFn(url, options);
+  }
+
+  const retryConfig: RetryOptions =
+    typeof options?.retry === 'object'
+      ? options.retry
+      : isIdempotent
+      ? { maxRetries: 2, initialDelayMs: 150, backoffFactor: 2 }
+      : options?.retry === true
+      ? { maxRetries: 2, initialDelayMs: 150, backoffFactor: 2 }
+      : { maxRetries: 0 };
+
+  const maxRetries = retryConfig.maxRetries ?? (isIdempotent ? 2 : 0);
+  const initialDelay = retryConfig.initialDelayMs ?? 150;
+  const backoffFactor = retryConfig.backoffFactor ?? 2;
+  const maxDelay = retryConfig.maxDelayMs ?? 3000;
+  const retryStatuses = retryConfig.retryOnStatus ?? DEFAULT_RETRYABLE_STATUSES;
+
+  let attempt = 0;
+  while (true) {
+    try {
+      const response = await fetchFn(url, options);
+      if (attempt < maxRetries && retryStatuses.includes(response.status)) {
+        if (!retryConfig.shouldRetry || retryConfig.shouldRetry(response.status)) {
+          attempt++;
+          const delay = Math.min(initialDelay * Math.pow(backoffFactor, attempt - 1), maxDelay);
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          continue;
+        }
+      }
+      return response;
+    } catch (err: any) {
+      if (attempt < maxRetries && (!retryConfig.shouldRetry || retryConfig.shouldRetry(err))) {
+        attempt++;
+        const delay = Math.min(initialDelay * Math.pow(backoffFactor, attempt - 1), maxDelay);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 // In-flight request deduplication map
 const inFlightRequests = new Map<string, Promise<any>>();
 
 /**
  * Executes a network fetch with automatic in-flight request deduplication
- * for concurrent queries and AI analysis calls.
+ * and exponential backoff retry for concurrent queries and AI analysis calls.
  */
-async function fetchJson<T = any>(url: string, options?: RequestInit): Promise<T> {
+async function fetchJson<T = any>(url: string, options?: RequestWithRetryInit): Promise<T> {
   const method = (options?.method || 'GET').toUpperCase();
   const bodyKey = typeof options?.body === 'string' ? options.body : '';
   const dedupKey = `${method}:${url}:${bodyKey}`;
@@ -40,7 +117,7 @@ async function fetchJson<T = any>(url: string, options?: RequestInit): Promise<T
 
   const promise = (async () => {
     try {
-      const res = await fetch(url, options);
+      const res = await fetchWithRetry(url, options);
       if (!res.ok && res.status === 429) {
         console.warn('VISTA API Rate Limited (429): Token budget threshold reached.');
       }
