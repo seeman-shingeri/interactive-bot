@@ -186,7 +186,25 @@ async function runRegressionSuite() {
     const exportJson = await exportRes.json();
     assert(Boolean(exportJson.exportTimestamp && exportJson.data), 'User data export contains metadata and bundle');
 
-    console.log('\n🎉 All 22 Regression API Endpoints & State Flows Passed Successfully!\n');
+    // 11. Centralized Error Handling & 404 Interception
+    const malformedJsonRes = await fetch(`${baseUrl}/api/bot-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"invalidJson": unquoted_value',
+    });
+    assert(malformedJsonRes.status === 400, 'Malformed JSON returns HTTP 400');
+    const malformedJson = await malformedJsonRes.json();
+    assert(
+      malformedJson.error === 'Malformed JSON payload in request body',
+      'Malformed JSON error response is structured and shielded'
+    );
+
+    const notFoundRes = await fetch(`${baseUrl}/api/nonexistent-endpoint-xyz`);
+    assert(notFoundRes.status === 404, 'Unmatched /api/* returns HTTP 404');
+    const notFoundJson = await notFoundRes.json();
+    assert(notFoundJson.error.includes('Endpoint not found'), '404 error response contains structured JSON');
+
+    console.log('\n🎉 All 26 Regression & Error Handling Endpoints Passed Successfully!\n');
     if (server) {
       server.close();
     }

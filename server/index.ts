@@ -804,6 +804,31 @@ app.get('*', (req, res, next) => {
   res.sendFile(path.join(distPath, 'index.html'));
 });
 
+// 404 handler for unmatched API endpoints
+app.all('/api/*', (req, res) => {
+  sendError(res, 404, `Endpoint not found: ${req.method} ${req.originalUrl}`);
+});
+
+// Centralized Express error handling middleware
+app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  // Gracefully intercept malformed JSON bodies without leaking stack traces
+  if (err instanceof SyntaxError && 'status' in err && (err as any).status === 400 && 'body' in err) {
+    return sendError(res, 400, 'Malformed JSON payload in request body');
+  }
+
+  const statusCode = typeof err.status === 'number' ? err.status : 500;
+  const message =
+    process.env.NODE_ENV === 'production' && statusCode === 500
+      ? 'Internal server error'
+      : err.message || 'Internal server error';
+
+  if (process.env.NODE_ENV !== 'test') {
+    console.error(`[Server Error] ${req.method} ${req.originalUrl}:`, err);
+  }
+
+  return sendError(res, statusCode, message);
+});
+
 // Start Server
 if (process.env.NODE_ENV !== 'test') {
   taskExecutor.startScheduler(60_000);
