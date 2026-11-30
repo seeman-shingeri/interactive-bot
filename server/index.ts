@@ -6,6 +6,12 @@ import { fileURLToPath } from 'url';
 import { db } from './db.js';
 import { providerFactory } from './ai/providerFactory.js';
 import { taskExecutor } from './taskExecutor.js';
+import {
+  isBotPersonalityPreset,
+  isDataStorageMode,
+  VALID_PERSONALITIES,
+  VALID_STORAGE_MODES,
+} from '../src/types/guards.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -89,7 +95,77 @@ app.get('/api/bot-profile', (req, res) => {
 
 app.put('/api/bot-profile', (req, res) => {
   const userId = getUserId(req);
-  const updated = db.updateBotSettings(userId, req.body);
+  const updates = req.body;
+
+  if (!updates || typeof updates !== 'object') {
+    return sendError(res, 400, 'Request body must be an object');
+  }
+
+  if (updates.name !== undefined) {
+    if (typeof updates.name !== 'string' || !updates.name.trim() || updates.name.trim().length > 50) {
+      return sendError(res, 400, 'Companion name must be a non-empty string under 50 characters');
+    }
+  }
+
+  if (updates.personality !== undefined && !isBotPersonalityPreset(updates.personality)) {
+    return sendError(
+      res,
+      400,
+      `Invalid personality preset. Must be one of: ${VALID_PERSONALITIES.join(', ')}`
+    );
+  }
+
+  if (updates.avatarColor !== undefined) {
+    const validColors = ['cyan', 'purple', 'gold', 'emerald', 'rose'];
+    if (!validColors.includes(updates.avatarColor)) {
+      return sendError(res, 400, `Invalid avatarColor. Must be one of: ${validColors.join(', ')}`);
+    }
+  }
+
+  if (updates.tone !== undefined) {
+    const validTones = ['casual', 'witty', 'formal', 'poetic', 'hype'];
+    if (!validTones.includes(updates.tone)) {
+      return sendError(res, 400, `Invalid tone. Must be one of: ${validTones.join(', ')}`);
+    }
+  }
+
+  if (updates.responseStyle !== undefined) {
+    const validStyles = ['concise', 'balanced', 'deep_analytical', 'humorous'];
+    if (!validStyles.includes(updates.responseStyle)) {
+      return sendError(res, 400, `Invalid responseStyle. Must be one of: ${validStyles.join(', ')}`);
+    }
+  }
+
+  const numericScales: Array<'talkativeness' | 'humorLevel' | 'energyLevel' | 'expressiveness'> = [
+    'talkativeness',
+    'humorLevel',
+    'energyLevel',
+    'expressiveness',
+  ];
+  for (const scale of numericScales) {
+    if (updates[scale] !== undefined) {
+      const val = Number(updates[scale]);
+      if (!Number.isInteger(val) || val < 1 || val > 5) {
+        return sendError(res, 400, `${scale} must be an integer between 1 and 5`);
+      }
+    }
+  }
+
+  if (updates.voiceSpeed !== undefined) {
+    const speed = Number(updates.voiceSpeed);
+    if (!Number.isFinite(speed) || speed < 0.5 || speed > 2.0) {
+      return sendError(res, 400, 'voiceSpeed must be a number between 0.5 and 2.0');
+    }
+  }
+
+  if (updates.voicePitch !== undefined) {
+    const pitch = Number(updates.voicePitch);
+    if (!Number.isFinite(pitch) || pitch < 0.5 || pitch > 2.0) {
+      return sendError(res, 400, 'voicePitch must be a number between 0.5 and 2.0');
+    }
+  }
+
+  const updated = db.updateBotSettings(userId, updates);
   res.json(updated);
 });
 
@@ -102,7 +178,49 @@ app.get('/api/privacy', (req, res) => {
 
 app.put('/api/privacy', (req, res) => {
   const userId = getUserId(req);
-  const updated = db.updatePrivacySettings(userId, req.body);
+  const updates = req.body;
+
+  if (!updates || typeof updates !== 'object') {
+    return sendError(res, 400, 'Request body must be an object');
+  }
+
+  if (updates.dataStorageMode !== undefined && !isDataStorageMode(updates.dataStorageMode)) {
+    return sendError(
+      res,
+      400,
+      `Invalid dataStorageMode. Must be one of: ${VALID_STORAGE_MODES.join(', ')}`
+    );
+  }
+
+  const booleanFlags: Array<
+    | 'personalMemory'
+    | 'savePreferences'
+    | 'rememberVideos'
+    | 'learnVisualTaste'
+    | 'storeVisualObservations'
+    | 'storeConversationHistory'
+    | 'useHistoryForRecommendations'
+    | 'visualAnalysisEnabled'
+    | 'microphoneEnabled'
+  > = [
+    'personalMemory',
+    'savePreferences',
+    'rememberVideos',
+    'learnVisualTaste',
+    'storeVisualObservations',
+    'storeConversationHistory',
+    'useHistoryForRecommendations',
+    'visualAnalysisEnabled',
+    'microphoneEnabled',
+  ];
+
+  for (const flag of booleanFlags) {
+    if (updates[flag] !== undefined && typeof updates[flag] !== 'boolean') {
+      return sendError(res, 400, `${flag} must be a boolean value`);
+    }
+  }
+
+  const updated = db.updatePrivacySettings(userId, updates);
   res.json(updated);
 });
 

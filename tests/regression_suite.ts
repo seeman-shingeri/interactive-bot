@@ -204,7 +204,36 @@ async function runRegressionSuite() {
     const notFoundJson = await notFoundRes.json();
     assert(notFoundJson.error.includes('Endpoint not found'), '404 error response contains structured JSON');
 
-    console.log('\n🎉 All 26 Regression & Error Handling Endpoints Passed Successfully!\n');
+    // 12. Input Validation Auditing on Profile & Privacy
+    const invalidPersonalityRes = await fetch(`${baseUrl}/api/bot-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personality: 'UnapprovedPersonalityPreset' }),
+    });
+    assert(invalidPersonalityRes.status === 400, 'Invalid personality preset rejected with HTTP 400');
+
+    const outOfRangeScaleRes = await fetch(`${baseUrl}/api/bot-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ talkativeness: 99 }),
+    });
+    assert(outOfRangeScaleRes.status === 400, 'Out-of-range numeric scale rejected with HTTP 400');
+
+    const invalidStorageModeRes = await fetch(`${baseUrl}/api/privacy`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataStorageMode: 'cloud_leak_mode' }),
+    });
+    assert(invalidStorageModeRes.status === 400, 'Invalid dataStorageMode rejected with HTTP 400');
+
+    const nonBooleanPrivacyRes = await fetch(`${baseUrl}/api/privacy`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personalMemory: 'not-a-boolean' }),
+    });
+    assert(nonBooleanPrivacyRes.status === 400, 'Non-boolean privacy switch rejected with HTTP 400');
+
+    console.log('\n🎉 All 30 Regression, Error Handling & Validation Endpoints Passed Successfully!\n');
     if (server) {
       server.close();
     }
