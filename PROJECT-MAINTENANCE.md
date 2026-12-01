@@ -113,19 +113,19 @@
   - **Commit Hash**: `a012891`
   - **Push Status**: Verified ✅
 
-- [ ] **16. One-Command Development Setup**
+- [x] **16. One-Command Development Setup**
   - **Category**: One-command development setup
-  - **Brief**: Add `npm run setup` script that checks `.env`, installs dependencies, runs typecheck, and seeds default database state.
-  - **Status**: Not started
-  - **Commit Hash**: Pending
-  - **Push Status**: Pending
+  - **Brief**: Created `scripts/setup_dev.ts` and `npm run setup` script that validates Node.js runtime, initializes `.env` from `.env.example`, verifies database state & seeding (`default_user` bot/privacy/memories), checks client & companion bundle assets, and executes a preflight TypeScript typecheck.
+  - **Test Result**: `npm run setup` (all checks passed), `npm run test:unit` (72/72 assertions passed across 16 test suites), `npm run typecheck` (0 errors)
+  - **Commit Hash**: `5f1b23f`
+  - **Push Status**: Verified ✅
 
-- [ ] **17. Automated Project Health Check**
+- [x] **17. Automated Project Health Check**
   - **Category**: Automated project health check
-  - **Brief**: Create `scripts/health_check.ts` and `npm run health` to audit database integrity, environment variables, and provider readiness.
-  - **Status**: Not started
-  - **Commit Hash**: Pending
-  - **Push Status**: Pending
+  - **Brief**: Created `scripts/health_check.ts` and `npm run health` to audit database schema/collection integrity, environment & AI provider readiness (`GEMINI_API_KEY`), and core project entrypoints/configs.
+  - **Test Result**: `npm run health` (exit 0, all 3 audits ran), `npm run test:unit` (76/76 assertions passed across 17 test suites), `npm run typecheck` (0 errors)
+  - **Commit Hash**: `ac9329c`
+  - **Push Status**: Verified ✅
 
 - [ ] **18. Documentation Improvement**
   - **Category**: Documentation improvement
@@ -169,3 +169,5 @@
 | Day 7 | 13 | Error Handling Improvement | Error handling improvement | `739831f` | Pushed ✅ |
 | Day 7 | 14 | Input Validation Audit | Input validation audit | `08549f0` | Pushed ✅ |
 | Day 8 | 15 | Recovery and Retry Handling | Recovery and retry handling | `a012891` | Pushed ✅ |
+| Day 9 | 16 | One-Command Development Setup | One-command development setup | `5f1b23f` | Pushed ✅ |
+| Day 9 | 17 | Automated Project Health Check | Automated project health check | `ac9329c` | Pushed ✅ |
