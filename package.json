@@ -17,7 +17,8 @@
     "test:e2e": "tsx tests/e2e_companion_flow.ts",
     "test:stress": "tsx tests/stress_test.ts",
     "verify:companion": "tsx scripts/verify_companion.ts",
-    "backup:db": "tsx scripts/backup_db.ts"
+    "backup:db": "tsx scripts/backup_db.ts",
+    "setup": "tsx scripts/setup_dev.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

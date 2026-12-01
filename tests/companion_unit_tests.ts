@@ -10,6 +10,7 @@ import path from 'path';
 import { hexToRgba, calculateLuminance, getDominantMoodColor, getAmbilightBoxShadow } from '../src/utils/color.js';
 import { isBotEmotion, isReactionLevel, isBotPersonalityPreset, isDataStorageMode } from '../src/types/guards.js';
 import { fetchWithRetry, DEFAULT_RETRYABLE_STATUSES } from '../src/services/api.js';
+import { runEnvironmentChecks } from '../scripts/setup_dev.js';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -287,6 +288,22 @@ async function runUnitTests() {
   };
   const res6 = await fetchWithRetry('/api/test', { method: 'GET', retry: false }, mockFetchGetNoRetry);
   assert(res6.status === 503 && attempts6 === 1, 'fetchWithRetry respects retry: false flag');
+
+  // Test 16: One-Command Development Setup Validation
+  const setupChecks = runEnvironmentChecks();
+  assert(Array.isArray(setupChecks) && setupChecks.length >= 4, 'runEnvironmentChecks returns full diagnostic check array');
+  
+  const nodeCheck = setupChecks.find((c) => c.step.includes('Node.js'));
+  assert(!!nodeCheck && (nodeCheck.status === 'passed' || nodeCheck.status === 'warning'), 'Setup verifies Node.js runtime');
+
+  const envCheck = setupChecks.find((c) => c.step.includes('Environment Config'));
+  assert(!!envCheck && envCheck.status === 'passed', 'Setup verifies or creates .env configuration');
+
+  const dbCheck = setupChecks.find((c) => c.step.includes('Database State'));
+  assert(!!dbCheck && dbCheck.status === 'passed', 'Setup verifies database state and seeding');
+
+  const assetCheck = setupChecks.find((c) => c.step.includes('Client & Companion Assets'));
+  assert(!!assetCheck && assetCheck.status === 'passed', 'Setup verifies essential client and companion bundle assets');
 
   console.log('\n🎉 All Companion Unit Tests Passed Successfully!\n');
   process.exit(0);
