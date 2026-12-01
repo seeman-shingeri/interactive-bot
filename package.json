@@ -18,7 +18,8 @@
     "test:stress": "tsx tests/stress_test.ts",
     "verify:companion": "tsx scripts/verify_companion.ts",
     "backup:db": "tsx scripts/backup_db.ts",
-    "setup": "tsx scripts/setup_dev.ts"
+    "setup": "tsx scripts/setup_dev.ts",
+    "health": "tsx scripts/health_check.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

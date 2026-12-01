@@ -11,6 +11,7 @@ import { hexToRgba, calculateLuminance, getDominantMoodColor, getAmbilightBoxSha
 import { isBotEmotion, isReactionLevel, isBotPersonalityPreset, isDataStorageMode } from '../src/types/guards.js';
 import { fetchWithRetry, DEFAULT_RETRYABLE_STATUSES } from '../src/services/api.js';
 import { runEnvironmentChecks } from '../scripts/setup_dev.js';
+import { runHealthAudit } from '../scripts/health_check.js';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -304,6 +305,20 @@ async function runUnitTests() {
 
   const assetCheck = setupChecks.find((c) => c.step.includes('Client & Companion Assets'));
   assert(!!assetCheck && assetCheck.status === 'passed', 'Setup verifies essential client and companion bundle assets');
+
+  // Test 17: Automated Project Health Check Audit
+  const healthReport = runHealthAudit();
+  assert(
+    ['healthy', 'degraded', 'unhealthy'].includes(healthReport.overallStatus),
+    'runHealthAudit returns a valid overall health status'
+  );
+  assert(Array.isArray(healthReport.checks) && healthReport.checks.length === 3, 'runHealthAudit executes all 3 core audits');
+
+  const dbIntegrity = healthReport.checks.find((c) => c.component === 'Database Integrity');
+  assert(!!dbIntegrity && dbIntegrity.status === 'healthy', 'Health check verifies Database Integrity as healthy');
+
+  const assetAudit = healthReport.checks.find((c) => c.component === 'Core Assets & Config');
+  assert(!!assetAudit && assetAudit.status === 'healthy', 'Health check verifies Core Assets & Config as healthy');
 
   console.log('\n🎉 All Companion Unit Tests Passed Successfully!\n');
   process.exit(0);
