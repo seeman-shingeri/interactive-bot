@@ -87,3 +87,33 @@ flowchart TD
     CheckMode -->|Personal Memory| Persist[Recalculate Taste Profile & Persist in DB]
     Persist --> Toast[Optional Transparency Toast: 'Nova learned you enjoy...']
 ```
+
+---
+
+## 5. Resilience, Caching & Query Optimization Pipeline
+
+```mermaid
+flowchart LR
+    ClientAPI[Client API Service] -->|GET / Idempotent| Retry[fetchWithRetry Exponential Backoff]
+    Retry -->|In-flight Dedup| ServerAPI[Express REST API]
+    ServerAPI -->|AI Queries| AICache[Bounded AI Cache + 60s TTL Sweep]
+    ServerAPI -->|Memory Search| TokenIndex[Tokenized Set Index + 30s Memo Cache]
+    ServerAPI -->|Static Assets| CacheHeaders[Immutable / no-cache Policy Headers]
+```
+
+- **Client-Side Recovery (`src/services/api.ts`)**: `fetchWithRetry` automatically retries idempotent requests on transient HTTP `408`/`5xx` responses and network drops using exponential backoff, while `fetchJson` deduplicates concurrent identical in-flight queries.
+- **Server-Side AI Cache (`server/index.ts`)**: Bounded to `MAX_CACHE_ENTRIES = 100` with an `unref()`'d 60-second TTL sweep (`sweepExpiredAiCache`) to prevent unbounded memory growth.
+- **Database Indexing (`server/db.ts`)**: `getRelevantMemories` uses an incremental tokenized `Set<string>` index and a 30-second query memoization cache automatically invalidated on memory mutations.
+- **HTTP Caching & Bundle Splitting (`vite.config.ts`, `server/index.ts`)**: Vendor chunks (`vendor-react`, `vendor-icons`) are split with content hashes and served with 1-year `immutable` cache headers, while HTML/service-worker entrypoints use `no-cache` validation.
+
+---
+
+## 6. Developer Tooling & Verification Commands
+
+| Command | Purpose |
+|---|---|
+| `npm run setup` | One-command dev setup (Node.js check, `.env` bootstrap, DB verification, typecheck) |
+| `npm run health` | Automated health audit for DB collections, AI provider readiness, and core assets |
+| `npm run test:unit` | Unit test suite covering state machines, color utils, caching, retries, and tooling |
+| `npm run test:regression` | REST API regression suite across all endpoints and validation boundaries |
+| `npm run typecheck` | Strict TypeScript type checking (`tsc --noEmit`) |
