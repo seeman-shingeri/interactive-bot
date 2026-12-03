@@ -141,12 +141,12 @@
   - **Commit Hash**: `24c85ca`
   - **Push Status**: Verified ✅
 
-- [ ] **20. Technical Debt Tracker**
+- [x] **20. Technical Debt Tracker**
   - **Category**: Technical debt tracker
-  - **Brief**: Create `TECH-DEBT.md` cataloging known architectural trade-offs, deprecated patterns, and future refactoring targets.
-  - **Status**: Not started
-  - **Commit Hash**: Pending
-  - **Push Status**: Pending
+  - **Brief**: Created `TECH-DEBT.md` cataloging 7 prioritized architectural trade-offs and refactoring targets (`server/db.ts` JSON serialization, test DB isolation, `server/index.ts` router splitting, `src/App.tsx` hook extraction, single-user scoping, standalone bundle duplication, and ESLint setup).
+  - **Test Result**: `npm run health` (exit 0), `npm run typecheck` (0 errors)
+  - **Commit Hash**: `f465364`
+  - **Push Status**: Verified ✅
 
 ---
 
@@ -173,3 +173,4 @@
 | Day 9 | 17 | Automated Project Health Check | Automated project health check | `ac9329c` | Pushed ✅ |
 | Day 10 | 18 | Documentation Improvement | Documentation improvement | `0dc67f4` | Pushed ✅ |
 | Day 10 | 19 | CI/CD Workflow Optimization | CI/CD workflow optimization | `24c85ca` | Pushed ✅ |
+| Day 11 | 20 | Technical Debt Tracker | Technical debt tracker | `f465364` | Pushed ✅ |
